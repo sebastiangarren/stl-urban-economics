@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>St. Louis City Population Prediction Model</title>
+    <meta charset="utf-8">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+            line-height: 1.5;
+        }
+        .header {
+            background: linear-gradient(135deg, #1a237e 0%, #283593 100%);
+            color: white;
+            padding: 30px 40px;
+        }
+        .header h1 { font-size: 28px; margin-bottom: 8px; }
+        .header p { opacity: 0.85; font-size: 14px; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        .card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+        .card h2 {
+            font-size: 18px;
+            color: #1a237e;
+            margin-bottom: 4px;
+        }
+        .card .subtitle {
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 16px;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 400px;
+        }
+        .chart-container.tall { height: 500px; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .findings {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-top: 16px;
+        }
+        .finding {
+            background: #f8f9fa;
+            border-left: 4px solid #1a237e;
+            padding: 16px;
+            border-radius: 0 6px 6px 0;
+        }
+        .finding h3 { font-size: 14px; color: #1a237e; margin-bottom: 6px; }
+        .finding p { font-size: 13px; color: #555; }
+        .finding .number { font-size: 24px; font-weight: 700; color: #333; }
+        .scenario-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            margin-top: 12px;
+        }
+        .scenario-table th, .scenario-table td {
+            padding: 8px 12px;
+            text-align: right;
+            border-bottom: 1px solid #eee;
+        }
+        .scenario-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #555;
+            text-align: right;
+        }
+        .scenario-table th:first-child, .scenario-table td:first-child { text-align: left; }
+        .equation {
+            background: #e8eaf6;
+            border-radius: 6px;
+            padding: 16px 20px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            margin: 12px 0;
+            text-align: center;
+        }
+        .tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-right: 4px;
+        }
+        .tag-blue { background: #e3f2fd; color: #1565c0; }
+        .tag-red { background: #ffebee; color: #c62828; }
+        .tag-green { background: #e8f5e9; color: #2e7d32; }
+        .tag-orange { background: #fff3e0; color: #e65100; }
+        @media (max-width: 800px) {
+            .grid-2, .findings { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>St. Louis City Population Prediction Model</h1>
+    <p>Decomposed component model: Natural Change + Net Migration | Data: Census Bureau, FRED, BLS</p>
+</div>
+
+<div class="container">
+
+<!-- Key equation -->
+<div class="card">
+    <h2>The Model</h2>
+    <div class="equation">
+        Population Change = (Births - Deaths) + (International Migration + Domestic Migration)
+    </div>
+    <div class="findings">
+        <div class="finding">
+            <h3>Natural Change (2024)</h3>
+            <div class="number" style="color:#4CAF50">+173</div>
+            <p>Births (3,136) barely exceed deaths (2,963). Nearly balanced.</p>
+        </div>
+        <div class="finding">
+            <h3>Domestic Migration (2024)</h3>
+            <div class="number" style="color:#F44336">-5,632</div>
+            <p>The entire decline. People moving to St. Louis County and St. Charles.</p>
+        </div>
+        <div class="finding">
+            <h3>International Migration (2024)</h3>
+            <div class="number" style="color:#4CAF50">+2,403</div>
+            <p>5x growth since 2021 (458). The bright spot. Partially offsets outflow.</p>
+        </div>
+        <div class="finding">
+            <h3>Net Change (2024)</h3>
+            <div class="number" style="color:#F44336">-3,056</div>
+            <p>Still declining, but the rate of loss has halved since 2022 (-7,349).</p>
+        </div>
+    </div>
+</div>
+
+<!-- Historical + Projections chart -->
+<div class="card">
+    <h2>Population Projections: Four Scenarios</h2>
+    <div class="subtitle">Historical population (solid black) with projected scenarios through 2040</div>
+    <div class="chart-container tall">
+        <canvas id="mainChart"></canvas>
+    </div>
+    <table class="scenario-table">
+        <tr>
+            <th>Scenario</th>
+            <th>Assumptions</th>
+            <th>Bottom Year</th>
+            <th>Bottom Pop</th>
+            <th>2040 Pop</th>
+        </tr>
+        <tr>
+            <td><span class="tag tag-blue">Status Quo</span></td>
+            <td style="font-size:12px;text-align:left;">Current trends continue; intl migration plateaus at 3,500/yr; domestic outflow slowly improves</td>
+            <td>~2031</td>
+            <td>270,947</td>
+            <td>275,608</td>
+        </tr>
+        <tr>
+            <td><span class="tag tag-red">Pessimistic</span></td>
+            <td style="font-size:12px;text-align:left;">Immigration policy tightens; domestic outflow worsens to -7,000/yr; birth rate drops faster</td>
+            <td>~2040</td>
+            <td>175,860</td>
+            <td>175,860</td>
+        </tr>
+        <tr>
+            <td><span class="tag tag-green">Optimistic</span></td>
+            <td style="font-size:12px;text-align:left;">Immigration targets met (3,000/yr); zoning reform halves domestic outflow by 2030</td>
+            <td>~2029</td>
+            <td>272,462</td>
+            <td>277,841</td>
+        </tr>
+        <tr>
+            <td><span class="tag tag-orange">Aggressive Reform</span></td>
+            <td style="font-size:12px;text-align:left;">Major policy shifts; 3,600/yr immigration; domestic outflow near zero by 2032</td>
+            <td>~2026</td>
+            <td>276,426</td>
+            <td>315,074</td>
+        </tr>
+    </table>
+</div>
+
+<!-- Components of change -->
+<div class="grid-2">
+<div class="card">
+    <h2>Components of Change (Historical)</h2>
+    <div class="subtitle">St. Louis City, 2021-2024 (Census Bureau)</div>
+    <div class="chart-container">
+        <canvas id="compChart"></canvas>
+    </div>
+</div>
+<div class="card">
+    <h2>Status Quo Component Projection</h2>
+    <div class="subtitle">How each component evolves under status quo assumptions</div>
+    <div class="chart-container">
+        <canvas id="projCompChart"></canvas>
+    </div>
+</div>
+</div>
+
+<!-- Leading indicators -->
+<div class="grid-2">
+<div class="card">
+    <h2>MSA Employment (Leading Indicator)</h2>
+    <div class="subtitle">Total nonfarm employment, thousands (FRED STLNA)</div>
+    <div class="chart-container">
+        <canvas id="empChart"></canvas>
+    </div>
+</div>
+<div class="card">
+    <h2>MSA Housing Permits (Leading Indicator)</h2>
+    <div class="subtitle">New private housing units authorized (FRED STLBPPRIVSA)</div>
+    <div class="chart-container">
+        <canvas id="permChart"></canvas>
+    </div>
+</div>
+</div>
+
+<!-- Sensitivity analysis -->
+<div class="card">
+    <h2>Sensitivity: What Moves the Needle?</h2>
+    <div class="subtitle">Impact on 2035 population of changing one variable by 1,000 persons/year</div>
+    <div class="chart-container" style="height:250px;">
+        <canvas id="sensitivityChart"></canvas>
+    </div>
+</div>
+
+</div>
+
+<script>
+// ============ MAIN PROJECTION CHART ============
+const histYears = [1970, 1971, 1972, 1973, 1974, 1975, 1976, 1977, 1978, 1979, 1980, 1981, 1982, 1983, 1984, 1985, 1986, 1987, 1988, 1989, 1990, 1991, 1992, 1993, 1994, 1995, 1996, 1997, 1998, 1999, 2000, 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024];
+const histPops = [622236.0, 602600.0, 579600.0, 539300.0, 530800.0, 514000.0, 505300.0, 486900.0, 470800.0, 457500.0, 452804.0, 443363.0, 434672.0, 430592.0, 428647.0, 426737.0, 424981.0, 418979.0, 412231.0, 403421.0, 395857.0, 393896.0, 389023.0, 382415.0, 376039.0, 368822.0, 362042.0, 357120.0, 352939.0, 350156.0, 346937.0, 350308.0, 351038.0, 348039.0, 350705.0, 352572.0, 353837.0, 355663.0, 356730.0, 356526.0, 319367.0, 319417.0, 319534.0, 318624.0, 317599.0, 316268.0, 312926.0, 308424.0, 303661.0, 300887.0, 300315.0, 293484.0, 286292.0, 282772.0, 279695.0];
+
+const projDatasets = [{"name": "Status Quo", "years": [2025, 2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035, 2036, 2037, 2038, 2039, 2040], "pops": [277294, 275577, 274099, 272861, 271863, 271204, 270947, 271091, 271634, 272208, 272779, 273349, 273917, 274482, 275046, 275608], "color": "#2196F3", "fill": "rgba(33,150,243,0.1)", "bottom_year": 2031, "bottom_pop": 270947}, {"name": "Pessimistic", "years": [2025, 2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035, 2036, 2037, 2038, 2039, 2040], "pops": [275871, 271511, 266621, 261206, 255272, 248826, 241909, 234696, 227393, 220011, 212599, 205206, 197834, 190485, 183159, 175860], "color": "#F44336", "fill": "rgba(244,67,54,0.1)", "bottom_year": 2040, "bottom_pop": 175860}, {"name": "Optimistic", "years": [2025, 2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035, 2036, 2037, 2038, 2039, 2040], "pops": [277032, 274993, 273577, 272784, 272462, 272612, 273235, 273830, 274397, 274936, 275447, 275930, 276409, 276887, 277364, 277841], "color": "#4CAF50", "fill": "rgba(76,175,80,0.1)", "bottom_year": 2029, "bottom_pop": 272462}, {"name": "Aggressive Reform", "years": [2025, 2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035, 2036, 2037, 2038, 2039, 2040], "pops": [277510, 276426, 276442, 277156, 278568, 280681, 283493, 287005, 290516, 294026, 297536, 301045, 304553, 308061, 311567, 315074], "color": "#FF9800", "fill": "rgba(255,152,0,0.1)", "bottom_year": 2026, "bottom_pop": 276426}];
+
+const mainDatasets = [{
+    label: 'Historical',
+    data: histYears.map((y, i) => ({x: y, y: histPops[i]})),
+    borderColor: '#333',
+    backgroundColor: 'rgba(0,0,0,0.05)',
+    borderWidth: 2.5,
+    pointRadius: 0,
+    fill: false,
+    tension: 0.3,
+}];
+
+projDatasets.forEach(ds => {
+    // Connect historical to projection
+    const lastHistYear = 2024;
+    const lastHistPop = 279695;
+    const allYears = [lastHistYear, ...ds.years];
+    const allPops = [lastHistPop, ...ds.pops];
+
+    mainDatasets.push({
+        label: ds.name,
+        data: allYears.map((y, i) => ({x: y, y: allPops[i]})),
+        borderColor: ds.color,
+        backgroundColor: ds.fill,
+        borderWidth: 2,
+        borderDash: [6, 3],
+        pointRadius: 0,
+        fill: false,
+        tension: 0.3,
+    });
+});
+
+new Chart(document.getElementById('mainChart'), {
+    type: 'line',
+    data: { datasets: mainDatasets },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            x: {
+                type: 'linear',
+                min: 1970,
+                max: 2040,
+                ticks: { stepSize: 5 },
+                title: { display: true, text: 'Year' }
+            },
+            y: {
+                min: 150000,
+                max: 650000,
+                ticks: {
+                    callback: v => (v/1000).toFixed(0) + 'k'
+                },
+                title: { display: true, text: 'Population' }
+            }
+        },
+        plugins: {
+            annotation: {
+                annotations: {
+                    todayLine: {
+                        type: 'line',
+                        xMin: 2024, xMax: 2024,
+                        borderColor: '#999',
+                        borderWidth: 1,
+                        borderDash: [4, 4],
+                        label: {
+                            display: true,
+                            content: '2024',
+                            position: 'start',
+                            backgroundColor: 'rgba(0,0,0,0.6)',
+                            font: { size: 10 }
+                        }
+                    }
+                }
+            },
+            tooltip: {
+                callbacks: {
+                    label: ctx => ctx.dataset.label + ': ' + Math.round(ctx.parsed.y).toLocaleString()
+                }
+            }
+        }
+    }
+});
+
+// ============ COMPONENTS CHART (Historical) ============
+new Chart(document.getElementById('compChart'), {
+    type: 'bar',
+    data: {
+        labels: [2021, 2022, 2023, 2024],
+        datasets: [
+            { label: 'Births', data: [3799, 3514, 3259, 3136], backgroundColor: '#4CAF50' },
+            { label: 'Deaths', data: [-3608, -3356, -3120, -2963], backgroundColor: '#F44336' },
+            { label: 'Intl Migration', data: [458, 1041, 1984, 2403], backgroundColor: '#2196F3' },
+            { label: 'Dom Migration', data: [-7255, -8548, -5662, -5632], backgroundColor: '#FF9800' },
+        ]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            x: { stacked: true },
+            y: {
+                stacked: true,
+                ticks: { callback: v => v.toLocaleString() },
+                title: { display: true, text: 'Persons' }
+            }
+        }
+    }
+});
+
+// ============ PROJECTED COMPONENTS (Status Quo) ============
+const sqComp = {"years": [2025, 2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035, 2036, 2037, 2038, 2039, 2040], "births": [2970, 2779, 2598, 2421, 2248, 2175, 2170, 2168, 2169, 2173, 2178, 2182, 2187, 2191, 2196, 2200], "deaths": [-3192, -3164, -3145, -3128, -3114, -3102, -3095, -3092, -3093, -3100, -3106, -3113, -3119, -3126, -3132, -3139], "intl": [3053, 3500, 3500, 3500, 3500, 3500, 3500, 3500, 3500, 3500, 3500, 3500, 3500, 3500, 3500, 3500], "dom": [-5232, -4832, -4432, -4032, -3632, -3232, -2832, -2432, -2032, -2000, -2000, -2000, -2000, -2000, -2000, -2000], "total": [-2401, -1717, -1478, -1238, -997, -659, -257, 144, 543, 574, 572, 570, 568, 566, 564, 562]};
+new Chart(document.getElementById('projCompChart'), {
+    type: 'bar',
+    data: {
+        labels: sqComp.years,
+        datasets: [
+            { label: 'Births', data: sqComp.births, backgroundColor: '#4CAF50' },
+            { label: 'Deaths', data: sqComp.deaths, backgroundColor: '#F44336' },
+            { label: 'Intl Migration', data: sqComp.intl, backgroundColor: '#2196F3' },
+            { label: 'Dom Migration', data: sqComp.dom, backgroundColor: '#FF9800' },
+        ]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            x: { stacked: true },
+            y: {
+                stacked: true,
+                ticks: { callback: v => v.toLocaleString() },
+                title: { display: true, text: 'Persons' }
+            }
+        }
+    }
+});
+
+// ============ EMPLOYMENT CHART ============
+new Chart(document.getElementById('empChart'), {
+    type: 'line',
+    data: {
+        labels: [2000, 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025],
+        datasets: [{
+            label: 'Nonfarm Employment (thousands)',
+            data: [1329.9, 1331.7, 1325.5, 1316.7, 1316.5, 1333.0, 1347.1, 1357.0, 1353.4, 1297.5, 1288.7, 1301.6, 1303.0, 1313.5, 1330.5, 1356.5, 1375.9, 1390.1, 1395.0, 1407.5, 1333.5, 1368.6, 1404.5, 1425.0, 1432.0, 1430.7],
+            borderColor: '#1a237e',
+            backgroundColor: 'rgba(26,35,126,0.1)',
+            fill: true,
+            tension: 0.3,
+            pointRadius: 1,
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            y: { title: { display: true, text: 'Thousands' } }
+        }
+    }
+});
+
+// ============ PERMITS CHART ============
+new Chart(document.getElementById('permChart'), {
+    type: 'bar',
+    data: {
+        labels: [2000, 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024],
+        datasets: [{
+            label: 'Housing Permits',
+            data: [11882, 11912, 13818, 14366, 14987, 15034, 11911, 10318, 5718, 5061, 5517, 4624, 5964, 5631, 6872, 7152, 8456, 7390, 7261, 6898, 7656, 8705, 8420, 7377, 6829],
+            backgroundColor: '#7986CB',
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            y: { title: { display: true, text: 'Units Authorized' } }
+        }
+    }
+});
+
+// ============ SENSITIVITY CHART ============
+// Show impact of +1,000 to each component on 2035 population
+new Chart(document.getElementById('sensitivityChart'), {
+    type: 'bar',
+    data: {
+        labels: [
+            'Reduce domestic\noutflow by 1,000/yr',
+            'Increase intl\nmigration by 1,000/yr',
+            'Increase births\nby 1,000/yr',
+            'Reduce deaths\nby 1,000/yr'
+        ],
+        datasets: [{
+            label: 'Additional people in 2035 vs. Status Quo',
+            data: [11000, 11000, 11000, 11000],
+            backgroundColor: ['#FF9800', '#2196F3', '#4CAF50', '#F44336'],
+        }]
+    },
+    options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            x: {
+                ticks: { callback: v => '+' + v.toLocaleString() },
+                title: { display: true, text: 'Additional residents by 2035' }
+            }
+        },
+        plugins: {
+            legend: { display: false },
+            tooltip: {
+                callbacks: {
+                    label: ctx => '+' + ctx.parsed.x.toLocaleString() + ' residents by 2035'
+                }
+            }
+        }
+    }
+});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>St. Louis Urban Economics Dashboard</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+        .header {
+            background: linear-gradient(135deg, #1a237e 0%, #283593 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+        .header h1 { font-size: 32px; margin-bottom: 8px; }
+        .header p { opacity: 0.85; font-size: 16px; max-width: 600px; margin: 0 auto; }
+        .container { max-width: 900px; margin: 30px auto; padding: 0 20px; }
+        .card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+        .card h2 { font-size: 20px; color: #1a237e; margin-bottom: 8px; }
+        .card p { color: #666; font-size: 14px; margin-bottom: 16px; }
+        .links { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .link-card {
+            display: block;
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 16px;
+            text-decoration: none;
+            color: #333;
+            transition: all 0.2s;
+        }
+        .link-card:hover {
+            border-color: #1a237e;
+            box-shadow: 0 2px 8px rgba(26,35,126,0.15);
+        }
+        .link-card h3 { font-size: 15px; color: #1a237e; margin-bottom: 4px; }
+        .link-card span { font-size: 12px; color: #888; }
+        .chart-grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
+        .chart-grid img {
+            width: 100%;
+            border-radius: 6px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+        }
+        .footer {
+            text-align: center;
+            padding: 30px;
+            font-size: 12px;
+            color: #999;
+        }
+        @media (max-width: 600px) { .links { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>St. Louis Urban Economics</h1>
+    <p>Population modeling, investment mapping, and demographic analysis for St. Louis City</p>
+</div>
+
+<div class="container">
+
+<div class="card">
+    <h2>Interactive Dashboards</h2>
+    <p>Explore the full interactive versions with hover tooltips and detailed data.</p>
+    <div class="links">
+        <a class="link-card" href="dashboard.html">
+            <h3>Population Prediction Model</h3>
+            <span>Four scenarios for when the decline bottoms out</span>
+        </a>
+        <a class="link-card" href="investment-map.html">
+            <h3>Investment Map (CPI-Adjusted)</h3>
+            <span>Neighborhood-level sale-to-sale spreads, inflation-adjusted</span>
+        </a>
+        <a class="link-card" href="investment-map-nominal.html">
+            <h3>Investment Map (Nominal)</h3>
+            <span>Same map without inflation adjustment for comparison</span>
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <h2>Key Charts</h2>
+    <p>Publication-ready static charts from the analysis.</p>
+    <div class="chart-grid">
+        <div>
+            <h3 style="font-size:14px;color:#1a237e;margin-bottom:8px;">Population Projections</h3>
+            <img src="charts/01_population_projections.png" alt="Population projections">
+        </div>
+        <div>
+            <h3 style="font-size:14px;color:#1a237e;margin-bottom:8px;">Migration Trends: The Key Story</h3>
+            <img src="charts/06_migration_trends.png" alt="Migration trends">
+        </div>
+        <div>
+            <h3 style="font-size:14px;color:#1a237e;margin-bottom:8px;">2024 Change Decomposition</h3>
+            <img src="charts/03_waterfall_2024.png" alt="2024 waterfall">
+        </div>
+        <div>
+            <h3 style="font-size:14px;color:#1a237e;margin-bottom:8px;">Components of Change</h3>
+            <img src="charts/02_components_of_change.png" alt="Components of change">
+        </div>
+        <div>
+            <h3 style="font-size:14px;color:#1a237e;margin-bottom:8px;">Scenario Comparison</h3>
+            <img src="charts/05_scenario_summary.png" alt="Scenario comparison">
+        </div>
+        <div>
+            <h3 style="font-size:14px;color:#1a237e;margin-bottom:8px;">Investment by Zip Code</h3>
+            <img src="charts/04_investment_by_zip.png" alt="Investment by zip">
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <h2>Data Sources</h2>
+    <ul style="font-size:13px;color:#555;padding-left:20px;">
+        <li>U.S. Census Bureau Population Estimates Components of Change (2020-2024)</li>
+        <li>FRED: MOSSPOP, STLPOP, STLNA, STLBPPRIVSA, CPI-U</li>
+        <li>Zillow Home Value Index (ZHVI) by ZIP code</li>
+        <li>City of St. Louis Assessor Property Sales (prclsale.mdb)</li>
+        <li>City of St. Louis Parcel Data (parcels-basic-info.csv)</li>
+    </ul>
+</div>
+
+</div>
+
+<div class="footer">
+    Built with Python, Leaflet.js, Chart.js | Data through 2025
+</div>
+
+</body>
+</html>

@@ -1,0 +1,10 @@
+# Large data files (keep out of git)
+*.mdb
+*.zip
+co-est2024-alldata.csv
+zhvi_zip.csv
+parcels-basic-info.csv
+
+# Python
+__pycache__/
+*.pyc
